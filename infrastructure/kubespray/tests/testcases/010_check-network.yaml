@@ -1,0 +1,55 @@
+- name: Check the network through the API
+  delegate_to: "{{ groups['kube_control_plane'][0] }}"
+  run_once: true
+  block:
+    - name: Run the networking granular checks
+      command: "{{ hydrophone_path }} --focus=\"{{ networking_check }}\" --parallel {{ hydrophone_parallel }}"
+      vars:
+        networking_check: "\\[sig-network\\] Networking Granular Checks.+\\[Conformance\\]"
+
+    - name: Read the BGP sessions
+      command: >
+        {{ bin_dir }}/kubectl get ciliumbgpnodeconfigs
+        -o jsonpath='{.items[*].status.bgpInstances[*].peers[*].peeringState}'
+      register: bgp_sessions
+
+    - name: Check that every node has an established BGP session
+      assert:
+        that:
+          - bgp_sessions.stdout.split() | length == groups['k8s_cluster'] | length
+          - bgp_sessions.stdout.split() | unique == ['established']
+
+    - name: Read the kube-proxy DaemonSet
+      command: "{{ bin_dir }}/kubectl -n kube-system get daemonset kube-proxy --ignore-not-found -o name"
+      register: kube_proxy
+
+    - name: Read the Cilium status
+      command: "{{ bin_dir }}/kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status --verbose"
+      register: cilium_status
+
+    - name: Check that Cilium replaces kube-proxy with DSR, Maglev and native routing
+      assert:
+        that:
+          - kube_proxy.stdout == ''
+          - "cilium_status.stdout is search('KubeProxyReplacement: +True')"
+          - "cilium_status.stdout is search('Routing: +Network: Native')"
+          - "cilium_status.stdout is search('Mode: +DSR')"
+          - "cilium_status.stdout is search('Backend Selection: +Maglev')"
+
+    - name: Check that every control plane node advertises the API server VIP
+      shell: >-
+        {{ bin_dir }}/kubectl -n kube-system exec -c cilium-agent
+        $({{ bin_dir }}/kubectl -n kube-system get pods -l k8s-app=cilium
+        --field-selector spec.nodeName={{ item }} -o name)
+        -- cilium-dbg shell -- bgp/routes out ipv4 unicast
+      loop: "{{ groups['kube_control_plane'] }}"
+      register: vip_routes
+      failed_when: (kube_apiserver_vip ~ '/32') not in vip_routes.stdout
+
+- name: Check the API server through the VIP
+  uri:
+    url: "https://{{ kube_apiserver_vip }}:6443/livez"
+    validate_certs: false
+  delegate_to: localhost
+  become: false
+  run_once: true
