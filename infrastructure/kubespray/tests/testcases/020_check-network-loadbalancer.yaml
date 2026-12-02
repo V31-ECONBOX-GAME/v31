@@ -1,0 +1,111 @@
+- name: Check a LoadBalancer Service end to end
+  delegate_to: "{{ groups['kube_control_plane'][0] }}"
+  run_once: true
+  vars:
+    lb_pool: "{{ cilium_loadbalancer_ip_pools[0].ranges[0] }}"
+    lb_objects:
+      apiVersion: v1
+      kind: List
+      items:
+        - apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: lb-test
+          spec:
+            replicas: 3
+            selector:
+              matchLabels:
+                app: lb-test
+            template:
+              metadata:
+                labels:
+                  app: lb-test
+              spec:
+                affinity:
+                  podAntiAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                      - labelSelector:
+                          matchLabels:
+                            app: lb-test
+                        topologyKey: kubernetes.io/hostname
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 65534
+                containers:
+                  - name: agnhost
+                    image: registry.k8s.io/e2e-test-images/agnhost:2.52
+                    args: ["netexec", "--http-port=8080"]
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                        drop: ["ALL"]
+        - apiVersion: v1
+          kind: Service
+          metadata:
+            name: lb-test
+          spec:
+            type: LoadBalancer
+            selector:
+              app: lb-test
+            ports:
+              - port: 80
+                targetPort: 8080
+  block:
+    - name: Create three test Pods behind a LoadBalancer Service
+      command:
+        cmd: "{{ bin_dir }}/kubectl -n default apply -f -"
+        stdin: "{{ lb_objects | to_json }}"
+
+    - name: Wait for all three test Pods to be ready
+      command: "{{ bin_dir }}/kubectl -n default rollout status deployment/lb-test --timeout=180s"
+
+    - name: Read the names of the three test Pods
+      command: >-
+        {{ bin_dir }}/kubectl -n default get pods -l app=lb-test
+        -o jsonpath='{.items[*].metadata.name}'
+      register: lb_pods
+      failed_when: lb_pods.rc != 0 or lb_pods.stdout.split() | length != 3
+
+    - name: Wait for the Service to get an address
+      command: "{{ bin_dir }}/kubectl -n default get service lb-test -o jsonpath={.status.loadBalancer.ingress[0].ip}"
+      register: lb_ip
+      until: lb_ip.stdout | length > 0
+      retries: 30
+      delay: 2
+
+    - name: Check that the address comes from the pool
+      assert:
+        that:
+          - lb_ip.stdout.split('.') | map('int') | list >= lb_pool.start.split('.') | map('int') | list
+          - lb_ip.stdout.split('.') | map('int') | list <= lb_pool.stop.split('.') | map('int') | list
+
+    - name: Check that every worker node advertises the address
+      shell: >-
+        {{ bin_dir }}/kubectl -n kube-system exec -c cilium-agent
+        $({{ bin_dir }}/kubectl -n kube-system get pods -l k8s-app=cilium
+        --field-selector spec.nodeName={{ item }} -o name)
+        -- cilium-dbg shell -- bgp/routes out ipv4 unicast
+      loop: "{{ groups['kube_node'] }}"
+      register: lb_routes
+      until: (lb_ip.stdout ~ '/32') in lb_routes.stdout
+      retries: 15
+      delay: 2
+
+    - name: Reach each test Pod through the same external Service address
+      uri:
+        url: "http://{{ lb_ip.stdout }}/hostname"
+        return_content: true
+        headers:
+          Connection: close
+      loop: "{{ lb_pods.stdout.split() }}"
+      register: lb_reply
+      until: lb_reply.status == 200 and lb_reply.content | default('') == item
+      retries: 45
+      delay: 1
+      delegate_to: localhost
+      become: false
+  always:
+    - name: Delete the test Deployment, its Pods and the Service
+      command: >-
+        {{ bin_dir }}/kubectl -n default delete service/lb-test deployment/lb-test
+        --ignore-not-found --cascade=foreground --timeout=180s
