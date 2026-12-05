@@ -1,0 +1,78 @@
+- name: Check the anonymous access
+  uri:
+    url: "https://{{ ansible_host }}:6443{{ item.path }}"
+    validate_certs: false
+    status_code: "{{ item.status }}"
+  loop:
+    - { path: /livez, status: 200 }
+    - { path: /readyz, status: 200 }
+    - { path: /healthz, status: 200 }
+    - { path: /api/v1/namespaces/kube-public/configmaps/cluster-info, status: 403 }
+    - { path: /api, status: 401 }
+  when: ('kube_control_plane' in group_names)
+
+- name: Check the Secret encryption
+  delegate_to: "{{ groups['kube_control_plane'][0] }}"
+  run_once: true
+  environment: "{{ etcdctl_env }}"
+  block:
+    - name: Read the Secret keys
+      command: "{{ bin_dir }}/etcdctl get /registry/secrets/ --prefix --keys-only"
+      register: secret_keys
+
+    - name: Count the encrypted Secrets
+      shell: "{{ bin_dir }}/etcdctl get /registry/secrets/ --prefix | grep -ac '^k8s:enc:secretbox:'"
+      register: encrypted_secrets
+
+    - name: Check that every Secret is encrypted
+      assert:
+        that: encrypted_secrets.stdout | int == secret_keys.stdout_lines | select | length
+
+- name: Read the audit log
+  stat:
+    path: /var/log/kubernetes/audit/kube-apiserver-audit.log
+  register: audit_log
+  when: ('kube_control_plane' in group_names)
+
+- name: Check that the audit log is written
+  assert:
+    that: audit_log.stat.size > 0
+  when: ('kube_control_plane' in group_names)
+
+- name: Read the admission plugins of the API server
+  command: "grep -oP '(?<=--enable-admission-plugins=)\\S+' /etc/kubernetes/manifests/kube-apiserver.yaml"
+  register: admission_plugins
+  when: ('kube_control_plane' in group_names)
+
+- name: Check that every configured admission plugin is enabled
+  assert:
+    that: kube_apiserver_enable_admission_plugins | difference(admission_plugins.stdout.split(',')) == []
+  when: ('kube_control_plane' in group_names)
+
+- name: Check the Pod Security admission
+  delegate_to: "{{ groups['kube_control_plane'][0] }}"
+  run_once: true
+  vars:
+    privileged_pod:
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: pod-security-test
+      spec:
+        containers:
+          - name: pause
+            image: registry.k8s.io/pause
+            securityContext:
+              privileged: true
+  block:
+    - name: Check that a privileged Pod is rejected in a namespace without an exemption
+      command:
+        cmd: "{{ bin_dir }}/kubectl -n default apply --dry-run=server -f -"
+        stdin: "{{ privileged_pod | to_json }}"
+      register: pod_security_default
+      failed_when: ('violates PodSecurity' not in pod_security_default.stderr)
+
+    - name: Check that a privileged Pod is admitted in an exempt namespace
+      command:
+        cmd: "{{ bin_dir }}/kubectl -n kube-system apply --dry-run=server -f -"
+        stdin: "{{ privileged_pod | to_json }}"

@@ -1,0 +1,41 @@
+- name: Check that every TLS port serves a P-256 certificate from its CA over TLS 1.3
+  command:
+    cmd: "openssl s_client -connect {{ item.address }}:{{ item.port }} -tls1_3 -CAfile {{ item.ca }}"
+    stdin: ""
+  loop: "{{ tls_ports }}"
+  register: tls13
+  failed_when: >-
+    ('Verify return code: 0 (ok)' not in tls13.stdout) or ('TLSv1.3' not in tls13.stdout)
+    or ('Server public key is 256 bit' not in tls13.stdout)
+
+- name: Check that every TLS port rejects TLS 1.2
+  command:
+    cmd: "openssl s_client -connect {{ item.address }}:{{ item.port }} -tls1_2"
+    stdin: ""
+  loop: "{{ tls_ports }}"
+  register: tls12
+  failed_when: ('Cipher is (NONE)' not in tls12.stdout)
+
+- name: Check that every API server certificate covers the VIP
+  command:
+    cmd: "openssl s_client -connect {{ ansible_host }}:6443 -CAfile {{ cluster_ca }} -verify_ip {{ kube_apiserver_vip }}"
+    stdin: ""
+  register: vip_san
+  failed_when: "'Verify return code: 0 (ok)' not in vip_san.stdout"
+  when: ('kube_control_plane' in group_names)
+
+- name: Check the etcd cluster
+  delegate_to: "{{ groups['kube_control_plane'][0] }}"
+  run_once: true
+  environment: "{{ etcdctl_env }}"
+  block:
+    - name: Check that every etcd member is healthy
+      command: "{{ bin_dir }}/etcdctl endpoint health --cluster"
+
+    - name: List the etcd members
+      command: "{{ bin_dir }}/etcdctl member list"
+      register: etcd_members
+
+    - name: Check that every etcd host has joined the cluster
+      assert:
+        that: etcd_members.stdout_lines | select('search', ', started, ') | list | length == groups['etcd'] | length
