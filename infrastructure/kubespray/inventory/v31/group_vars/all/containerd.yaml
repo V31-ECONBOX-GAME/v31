@@ -1,0 +1,3 @@
+containerd_extra_args: |
+  [plugins."io.containerd.grpc.v1.cri"]
+    stream_idle_timeout = "15m"

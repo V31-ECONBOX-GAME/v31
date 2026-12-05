@@ -68,6 +68,3 @@ scheduler_extra_volumes:
 kubelet_seccomp_default: true
 kubelet_systemd_hardening: true
 kube_cert_group: root
-containerd_extra_args: |
-  [plugins."io.containerd.grpc.v1.cri"]
-    stream_idle_timeout = "15m"
