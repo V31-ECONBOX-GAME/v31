@@ -1,6 +1,73 @@
 kube_network_plugin: cilium
 kube_proxy_remove: true
 kube_owner: root
+kube_apiserver_vip: 10.200.0.1
 supplementary_addresses_in_ssl_keys:
-  - 10.200.0.1
+  - "{{ kube_apiserver_vip }}"
+dns_etchosts: |
+  10.10.0.11 control-plane1
+  10.10.0.12 control-plane2
+  10.10.0.13 control-plane3
+  10.10.0.21 worker1
+  10.10.0.22 worker2
+  10.10.0.23 worker3
 auto_renew_certificates: true
+kubelet_rotate_server_certificates: true
+kube_reserved: true
+kube_memory_reserved: 384Mi
+system_reserved: true
+kube_encrypt_secret_data: true
+credentials_dir: /tmp/kubespray-credentials
+kubernetes_audit: true
+kube_pod_security_use_default: true
+kube_pod_security_exemptions_namespaces:
+  - kube-system
+  - topolvm-system
+tls_min_version: VersionTLS13
+kube_asymmetric_encryption_algorithm: ECDSA-P256
+kube_apiserver_enable_admission_plugins:
+  - EventRateLimit
+  - NodeRestriction
+  - DenyServiceExternalIPs
+kube_apiserver_admission_control_config_file: true
+kube_apiserver_admission_event_rate_limits:
+  limit_1:
+    type: Namespace
+    qps: 50
+    burst: 100
+    cache_size: 2000
+  limit_2:
+    type: User
+    qps: 50
+    burst: 100
+remove_anonymous_access: true
+kube_kubeadm_apiserver_extra_args:
+  service-account-extend-token-expiration: "false"
+kube_apiserver_use_authentication_config_file: true
+kube_apiserver_authentication_config_anonymous:
+  enabled: true
+  conditions:
+    - path: /livez
+    - path: /readyz
+    - path: /healthz
+    - path: /api/v1/namespaces/kube-public/configmaps/cluster-info
+kube_controller_terminated_pod_gc_threshold: 50
+kube_kubeadm_controller_extra_args:
+  tls-cert-file: /etc/kubernetes/ssl/kube-controller-manager.crt
+  tls-private-key-file: /etc/kubernetes/ssl/kube-controller-manager.key
+kube_kubeadm_scheduler_extra_args:
+  tls-cert-file: /etc/kubernetes/ssl/kube-scheduler.crt
+  tls-private-key-file: /etc/kubernetes/ssl/kube-scheduler.key
+scheduler_extra_volumes:
+  - name: kube-scheduler-crt
+    hostPath: /etc/kubernetes/ssl/kube-scheduler.crt
+    mountPath: /etc/kubernetes/ssl/kube-scheduler.crt
+  - name: kube-scheduler-key
+    hostPath: /etc/kubernetes/ssl/kube-scheduler.key
+    mountPath: /etc/kubernetes/ssl/kube-scheduler.key
+kubelet_seccomp_default: true
+kubelet_systemd_hardening: true
+kube_cert_group: root
+containerd_extra_args: |
+  [plugins."io.containerd.grpc.v1.cri"]
+    stream_idle_timeout = "15m"
