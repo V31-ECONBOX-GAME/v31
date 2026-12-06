@@ -28,6 +28,7 @@ kube_asymmetric_encryption_algorithm: ECDSA-P256
 kube_apiserver_enable_admission_plugins:
   - EventRateLimit
   - NodeRestriction
+  - PodSecurity
   - DenyServiceExternalIPs
 kube_apiserver_admission_control_config_file: true
 kube_apiserver_admission_event_rate_limits:
