@@ -4,6 +4,7 @@ kube_owner: root
 kube_apiserver_vip: 10.200.0.1
 supplementary_addresses_in_ssl_keys:
   - "{{ kube_apiserver_vip }}"
+dns_min_replicas: 1
 dns_etchosts: |
   10.10.0.11 control-plane1
   10.10.0.12 control-plane2
