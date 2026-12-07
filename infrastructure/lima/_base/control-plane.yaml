@@ -14,9 +14,6 @@ provision:
     systemctl daemon-reload
     mount /var/lib/etcd
     chmod 700 /var/lib/etcd
-    if [ -e /etc/systemd/system/etcd.service ]; then
-      systemctl start --no-block etcd.service
-    fi
 - mode: system
   script: |
     #!/bin/sh
@@ -40,14 +37,14 @@ provision:
     vip=10.200.0.1/32
     failures=0
     while :; do
-      if curl -fsk --max-time 15 https://{{.Param.ip}}:6443/readyz >/dev/null; then
+      if curl -fsk --max-time 3 https://{{.Param.ip}}:6443/readyz >/dev/null; then
         failures=0
         ip -o address show dev lo | grep -q "$vip" || ip address add "$vip" dev lo
       else
         failures=$((failures + 1))
         [ "$failures" -lt 3 ] || ip address del "$vip" dev lo 2>/dev/null || true
       fi
-      sleep 1
+      sleep 10
     done
     EOF
     cat >/tmp/kube-apiserver-vip.service <<'EOF'
