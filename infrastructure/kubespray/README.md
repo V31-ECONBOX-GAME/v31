@@ -12,9 +12,6 @@ docker run --rm -it --platform linux/amd64 \
 ```
 
 ## Update
-
-`upgrade_cluster_setup` makes kubeadm apply control-plane changes.
-
 ```bash
 docker run --rm -it --platform linux/amd64 \
   --mount type=bind,source="$(pwd)",dst=/kubespray-cluster \
