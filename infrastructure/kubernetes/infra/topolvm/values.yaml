@@ -1,0 +1,50 @@
+lvmd:
+  managed: false
+  deviceClasses:
+    - name: data
+      volume-group: topolvm
+      default: true
+      spare-gb: 0
+node:
+  lvmdEmbedded: true
+  priorityClassName: system-node-critical
+controller:
+  replicaCount: 1
+  priorityClassName: system-cluster-critical
+  podDisruptionBudget:
+    enabled: false
+resources:
+  topolvm_node:
+    requests:
+      cpu: 200m
+      memory: 200Mi
+  csi_registrar:
+    requests:
+      cpu: 25m
+      memory: 10Mi
+  liveness_probe:
+    requests:
+      cpu: 25m
+      memory: 10Mi
+  topolvm_controller:
+    requests:
+      cpu: 50m
+      memory: 50Mi
+  csi_provisioner:
+    requests:
+      cpu: 50m
+      memory: 50Mi
+  csi_resizer:
+    requests:
+      cpu: 50m
+      memory: 50Mi
+storageClasses:
+  - name: topolvm-provisioner
+    storageClass:
+      fsType: xfs
+      reclaimPolicy: Retain
+      isDefaultClass: true
+      volumeBindingMode: WaitForFirstConsumer
+      allowVolumeExpansion: true
+snapshot:
+  enabled: false

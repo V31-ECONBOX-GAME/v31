@@ -12,15 +12,4 @@ tls:
 args:
   - --kubelet-certificate-authority=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
 
-replicas: 2
-podDisruptionBudget:
-  enabled: true
-  minAvailable: 1
-topologySpreadConstraints:
-  - maxSkew: 1
-    topologyKey: kubernetes.io/hostname
-    whenUnsatisfiable: DoNotSchedule
-    labelSelector:
-      matchLabels:
-        app.kubernetes.io/name: metrics-server
-        app.kubernetes.io/instance: metrics-server
+replicas: 1
