@@ -1,0 +1,35 @@
+crds:
+  enabled: true
+global:
+  priorityClassName: system-cluster-critical
+  rbac:
+    aggregateClusterRoles: false
+replicaCount: 1
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 768Mi
+podDisruptionBudget:
+  enabled: false
+webhook:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+  podDisruptionBudget:
+    enabled: false
+cainjector:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+  podDisruptionBudget:
+    enabled: false

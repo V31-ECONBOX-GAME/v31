@@ -1,0 +1,4 @@
+apiVersion: v2
+name: ca-config
+description: Configures intermediate CA issuers and distributes the public root CA certificate.
+version: 1.0.0

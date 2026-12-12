@@ -1,0 +1,30 @@
+helmDefaults:
+  createNamespace: true
+  wait: true
+  atomic: true
+repositories:
+  - name: jetstack
+    url: quay.io/jetstack/charts
+    oci: true
+releases:
+  - name: cert-manager
+    namespace: cert-manager
+    chart: jetstack/cert-manager
+    version: v1.21.3
+    values:
+      - cert-manager.yaml
+  - name: trust-manager
+    namespace: trust-manager
+    chart: jetstack/trust-manager
+    version: v0.25.0
+    disableValidationOnInstall: true
+    needs:
+      - cert-manager/cert-manager
+    values:
+      - trust-manager.yaml
+  - name: ca-config
+    namespace: cert-manager
+    chart: ./ca-config
+    disableValidationOnInstall: true
+    needs:
+      - trust-manager/trust-manager

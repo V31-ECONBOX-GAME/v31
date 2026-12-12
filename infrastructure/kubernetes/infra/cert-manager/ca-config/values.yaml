@@ -1,0 +1,7 @@
+issuers:
+  infra-ca:
+    signingSecretName: infra-ca-signing
+  app-ca:
+    signingSecretName: app-ca-signing
+  data-ca:
+    signingSecretName: data-ca-signing
