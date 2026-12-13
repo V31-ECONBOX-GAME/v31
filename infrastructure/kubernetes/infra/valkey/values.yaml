@@ -1,0 +1,117 @@
+replica:
+  enabled: true
+  replicas: 3
+  replicationUser: replication
+  minReplicasToWrite: 1
+  minReplicasMaxLag: 10
+  service:
+    enabled: false
+
+persistence:
+  enabled: true
+  storageClass: topolvm-provisioner
+  size: 8Gi
+
+extraConfig: |
+  appendonly yes
+  appendfsync everysec
+  maxmemory 512mb
+  maxmemory-policy noeviction
+  tls-auto-reload-interval 300
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 768Mi
+  limits:
+    memory: 1536Mi
+initResources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+terminationGracePeriodSeconds: 90
+startupProbe:
+  failureThreshold: 30
+  timeoutSeconds: 3
+livenessProbe:
+  timeoutSeconds: 3
+readinessProbe:
+  timeoutSeconds: 3
+
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: valkey
+            app.kubernetes.io/instance: valkey
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
+sentinel:
+  enabled: true
+  replicas: 3
+  quorum: 2
+  masterSet: valkey
+  existingSecret: valkey-auth
+  downAfterMilliseconds: 10000
+  preStopFailoverTimeoutSeconds: 45
+  extraConfig: |
+    tls-auto-reload-interval 300
+    include /valkey-users-secret/sentinel-client.conf
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: valkey-sentinel
+              app.kubernetes.io/instance: valkey
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
+
+auth:
+  enabled: true
+  usersExistingSecret: valkey-auth
+  aclUsers:
+    default:
+      permissions: "~* &* +@all"
+    replication:
+      permissions: "~* &* +multi +exec +ping +info +role +subscribe +publish +slaveof +replicaof +config|rewrite +client +failover +script|kill +psync +replconf"
+    app:
+      permissions: "~* &* +@read +@write +@connection +@transaction +@scripting -@admin -@dangerous"
+
+tls:
+  enabled: true
+  serverPublicKey: tls.crt
+  serverKey: tls.key
+  volume:
+    projected:
+      sources:
+        - secret:
+            name: valkey-tls
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        - configMap:
+            name: root-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+
+networkPolicy:
+  enabled: true
+  allowExternal: false
+  ingressNSMatchLabels:
+    v31bank.org/valkey-client: "true"
