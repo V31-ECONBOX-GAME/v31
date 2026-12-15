@@ -1,31 +1,66 @@
 configs:
   cm:
     kustomize.buildOptions: --enable-helm
+    url: https://10.200.0.6
+  params:
+    redis.db: "1"
+
+redis:
+  enabled: false
 redis-ha:
-  enabled: true
-  podDisruptionBudget:
-    maxUnavailable: 1
-  haproxy:
-    podDisruptionBudget:
-      maxUnavailable: 1
+  enabled: false
+redisSecretInit:
+  enabled: false
+externalRedis:
+  host: valkey.valkey.svc.cluster.local
+  port: 6379
+  existingSecret: argocd-valkey
+
 controller:
   replicas: 1
+  extraArgs: &valkeyArgs
+    - --sentinel=valkey-sentinel-0.valkey-sentinel-hl.valkey.svc.cluster.local:26379
+    - --sentinel=valkey-sentinel-1.valkey-sentinel-hl.valkey.svc.cluster.local:26379
+    - --sentinel=valkey-sentinel-2.valkey-sentinel-hl.valkey.svc.cluster.local:26379
+    - --sentinelmaster=valkey
+    - --redis-use-tls
+    - --redis-ca-certificate=/etc/valkey/ca.crt
+  volumes: &caVolumes
+    - name: valkey-ca
+      configMap:
+        name: root-ca
+  volumeMounts: &caMounts
+    - name: valkey-ca
+      mountPath: /etc/valkey
+      readOnly: true
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 1536Mi}
+
 server:
-  replicas: 2
-  service:
-    type: LoadBalancer
-  pdb:
-    enabled: true
-    maxUnavailable: 1
+  replicas: 1
+  extraArgs: *valkeyArgs
+  volumes: *caVolumes
+  volumeMounts: *caMounts
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {memory: 512Mi}
+
 repoServer:
-  replicas: 2
-  pdb:
-    enabled: true
-    maxUnavailable: 1
+  replicas: 1
+  extraArgs: *valkeyArgs
+  volumes: *caVolumes
+  volumeMounts: *caMounts
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 1Gi}
+
 applicationSet:
-  replicas: 2
-  pdb:
-    enabled: true
-    maxUnavailable: 1
+  replicas: 1
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {memory: 512Mi}
 dex:
+  enabled: false
+notifications:
   enabled: false

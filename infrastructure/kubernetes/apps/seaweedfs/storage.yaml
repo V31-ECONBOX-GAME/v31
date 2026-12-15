@@ -1,0 +1,67 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: seaweedfs-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: seaweedfs-worker1
+spec:
+  storageClassName: seaweedfs-local
+  persistentVolumeReclaimPolicy: Retain
+  capacity:
+    storage: 48Gi
+  accessModes: [ReadWriteOnce]
+  local:
+    path: /var/lib/seaweedfs/data
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [worker1]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: seaweedfs-worker2
+spec:
+  storageClassName: seaweedfs-local
+  persistentVolumeReclaimPolicy: Retain
+  capacity:
+    storage: 48Gi
+  accessModes: [ReadWriteOnce]
+  local:
+    path: /var/lib/seaweedfs/data
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [worker2]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: seaweedfs-worker3
+spec:
+  storageClassName: seaweedfs-local
+  persistentVolumeReclaimPolicy: Retain
+  capacity:
+    storage: 48Gi
+  accessModes: [ReadWriteOnce]
+  local:
+    path: /var/lib/seaweedfs/data
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [worker3]

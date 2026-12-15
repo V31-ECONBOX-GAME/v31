@@ -1,0 +1,61 @@
+global:
+  seaweedfs:
+    enableReplication: true
+    # Original volume plus two copies on different servers in the same rack.
+    replicationPlacement: "002"
+master:
+  replicas: 3
+  volumeSizeLimitMB: 1024
+  data:
+    type: persistentVolumeClaim
+    storageClass: topolvm-provisioner
+    size: 2Gi
+  logs: {type: emptyDir}
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+volume:
+  replicas: 3
+  dataDirs:
+    - name: data
+      type: persistentVolumeClaim
+      storageClass: seaweedfs-local
+      size: 48Gi
+      maxVolumes: 40
+  resizeHook:
+    enabled: false
+  resources:
+    requests: {cpu: 200m, memory: 256Mi}
+    limits: {memory: 1Gi}
+filer:
+  # Argo CD renders offline, so Helm cannot checksum an external Secret.
+  podAnnotations:
+    v31bank.org/s3-accounts: harbor-restate
+  replicas: 3
+  data:
+    type: persistentVolumeClaim
+    storageClass: topolvm-provisioner
+    size: 4Gi
+  logs: {type: emptyDir}
+  s3:
+    enabled: true
+    enableAuth: true
+    existingConfigSecret: s3-config
+  resources:
+    requests: {cpu: 200m, memory: 256Mi}
+    limits: {memory: 1Gi}
+networkPolicy:
+  enabled: true
+  extraIngress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: harbor
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: restate
+          podSelector:
+            matchLabels:
+              v31bank.org/restate-node: "true"
+      ports:
+        - {port: 8333, protocol: TCP}

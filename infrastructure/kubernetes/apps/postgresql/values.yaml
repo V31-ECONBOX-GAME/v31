@@ -1,31 +1,48 @@
-configs:
-  cm:
-    kustomize.buildOptions: --enable-helm
-redis-ha:
-  enabled: true
-  podDisruptionBudget:
-    maxUnavailable: 1
-  haproxy:
-    podDisruptionBudget:
-      maxUnavailable: 1
-controller:
-  replicas: 1
-server:
-  replicas: 2
-  service:
-    type: LoadBalancer
-  pdb:
-    enabled: true
-    maxUnavailable: 1
-repoServer:
-  replicas: 2
-  pdb:
-    enabled: true
-    maxUnavailable: 1
-applicationSet:
-  replicas: 2
-  pdb:
-    enabled: true
-    maxUnavailable: 1
-dex:
-  enabled: false
+fullnameOverride: postgresql
+version:
+  postgresql: "18"
+cluster:
+  instances: 3
+  enableSuperuserAccess: false
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6-standard-trixie
+  storage:
+    storageClass: topolvm-provisioner
+    size: 16Gi
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {memory: 2Gi}
+  postgresql:
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: required
+    parameters:
+      shared_buffers: 512MB
+      max_connections: "150"
+    pg_hba:
+      - hostnossl all all all reject
+  initdb:
+    database: v31
+    owner: v31
+  roles:
+    - name: harbor
+      ensure: present
+      login: true
+      passwordSecret:
+        name: harbor-db
+    - name: keycloak
+      ensure: present
+      login: true
+      passwordSecret:
+        name: keycloak-db
+databases:
+  - name: keycloak
+    owner: keycloak
+    databaseReclaimPolicy: retain
+  - name: registry
+    owner: harbor
+    databaseReclaimPolicy: retain

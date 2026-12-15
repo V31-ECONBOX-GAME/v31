@@ -1,10 +1,42 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
 resources:
   - namespace.yaml
 helmCharts:
-  - name: argo-cd
-    repo: https://argoproj.github.io/argo-helm
-    version: 10.10.5
-    releaseName: argocd
-    namespace: argocd
+  - name: cloudnative-pg
+    repo: https://cloudnative-pg.github.io/charts
+    version: 0.30.0
+    releaseName: cloudnative-pg
+    namespace: cnpg-system
+    valuesFile: operator-values.yaml
+    includeCRDs: true
+    skipTests: true
+  - name: cluster
+    repo: https://cloudnative-pg.github.io/charts
+    version: 0.9.0
+    releaseName: postgresql
+    namespace: postgresql
     valuesFile: values.yaml
     skipTests: true
+patches:
+  # Wait for the operator and admission webhooks before submitting the cluster.
+  - target:
+      group: postgresql.cnpg.io
+      kind: Cluster
+    patch: |-
+      apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      metadata:
+        name: postgresql
+        annotations:
+          argocd.argoproj.io/sync-wave: "1"
+  - target:
+      group: postgresql.cnpg.io
+      kind: Database
+    patch: |-
+      apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      metadata:
+        name: unused
+        annotations:
+          argocd.argoproj.io/sync-wave: "2"

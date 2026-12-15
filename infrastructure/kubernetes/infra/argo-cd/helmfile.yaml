@@ -1,3 +1,6 @@
+helmDefaults:
+  wait: true
+  atomic: true
 repositories:
   - name: argo
     url: https://argoproj.github.io/argo-helm
@@ -8,3 +11,28 @@ releases:
     version: 10.10.5
     values:
       - values.yaml
+    hooks:
+      - events: [presync]
+        command: bash
+        args:
+          - -ec
+          - |
+            set -o pipefail
+            k=(kubectl --context="{{ .Release.KubeContext }}")
+            "${k[@]}" apply -f resources.yaml
+            "${k[@]}" -n argocd wait --for=condition=Ready certificate/argocd-server --timeout=180s
+            "${k[@]}" -n argocd wait --for=create configmap/root-ca --timeout=120s
+            "${k[@]}" -n valkey get secret valkey-auth -o json |
+              jq -e 'select((.data.app | length > 0) and (.data.argocd | length > 0)) | {
+                apiVersion:"v1",kind:"Secret",metadata:{name:"argocd-valkey",namespace:"argocd"},
+                data:{"redis-username":("argocd"|@base64),"redis-password":.data.argocd,
+                      "redis-sentinel-username":("app"|@base64),"redis-sentinel-password":.data.app}
+              }' | "${k[@]}" apply --server-side -f -
+      - events: [postsync]
+        command: bash
+        args:
+          - -ec
+          - |
+            {{ if not .Event.Error }}
+            exec bash bootstrap.sh "{{ .Release.KubeContext }}"
+            {{ end }}

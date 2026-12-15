@@ -1,0 +1,72 @@
+apiVersion: restate.dev/v1
+kind: RestateCluster
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: restate
+spec:
+  cluster:
+    autoProvision: true
+  compute:
+    replicas: 3
+    # Use the CoreDNS service allowed by the operator network policy.
+    dnsPolicy: None
+    dnsConfig:
+      nameservers: [10.233.0.3]
+      searches: [restate.svc.cluster.local, svc.cluster.local, cluster.local]
+      options:
+        - {name: ndots, value: "5"}
+    image: docker.io/restatedev/restate:1.8.1
+    env:
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef: {name: restate-s3, key: accessKey}
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef: {name: restate-s3, key: secretKey}
+      - {name: AWS_REGION, value: us-east-1}
+      - {name: AWS_EC2_METADATA_DISABLED, value: "true"}
+    labels:
+      v31bank.org/restate-node: "true"
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                v31bank.org/restate-node: "true"
+            topologyKey: kubernetes.io/hostname
+    resources:
+      requests: {cpu: 300m, memory: 768Mi}
+      limits: {memory: 2Gi}
+  storage:
+    storageClassName: topolvm-provisioner
+    storageRequestBytes: 8589934592
+  security:
+    networkEgressRules:
+      - to:
+          - namespaceSelector:
+              matchLabels: {kubernetes.io/metadata.name: seaweedfs}
+            podSelector:
+              matchLabels: {app.kubernetes.io/component: filer}
+        ports: [{port: 8333, protocol: TCP}]
+    networkPeers:
+      ingress:
+        - namespaceSelector:
+            matchLabels:
+              v31bank.org/restate-client: "true"
+  config: |
+    roles = ["worker", "admin", "log-server", "metadata-server", "http-ingress"]
+    auto-provision = false
+    rocksdb-total-memory-size = "768 MiB"
+    default-num-partitions = 24
+    default-replication = 2
+
+    [worker.snapshots]
+    destination = "s3://restate/v31-prod"
+    aws-endpoint-url = "http://seaweedfs-s3.seaweedfs.svc.cluster.local:8333"
+    aws-allow-http = true
+    snapshot-interval-num-records = 10000
+    num-retained = 2
+
+    [metadata-client]
+    addresses = ["http://restate-cluster.restate.svc.cluster.local:5122/"]

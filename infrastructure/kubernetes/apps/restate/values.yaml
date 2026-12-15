@@ -1,0 +1,6 @@
+replicaCount: 1
+logging:
+  env_filter: info
+resources:
+  requests: {cpu: 50m, memory: 96Mi}
+  limits: {memory: 384Mi}
