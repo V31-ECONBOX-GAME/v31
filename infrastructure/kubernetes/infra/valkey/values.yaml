@@ -1,0 +1,54 @@
+auth:
+  enabled: true
+  usersExistingSecret: valkey-credentials
+  aclUsers:
+    default:
+      passwordKey: password
+      permissions: "~* &* +@all"
+
+replica:
+  enabled: true
+  replicas: 3
+  minReplicasToWrite: 1
+  minReplicasMaxLag: 10
+
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: valkey
+            app.kubernetes.io/instance: valkey
+
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
+sentinel:
+  enabled: true
+  replicas: 3
+  quorum: 2
+  masterSet: valkey
+  existingSecret: valkey-sentinel-credentials
+  passwordKey: password
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: valkey-sentinel
+              app.kubernetes.io/instance: valkey
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
+
+persistence:
+  enabled: true
+  storageClass: topolvm-provisioner
+  size: 4Gi
+
+extraConfig: |
+  appendonly yes
+  appendfsync everysec

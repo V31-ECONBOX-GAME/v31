@@ -1,0 +1,14 @@
+helmDefaults:
+  wait: true
+  atomic: true
+  timeout: 900
+repositories:
+  - name: valkey
+    url: https://valkey.io/valkey-helm/
+releases:
+  - name: valkey
+    namespace: valkey
+    chart: valkey/valkey
+    version: 1.1.1
+    values:
+      - values.yaml
