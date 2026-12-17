@@ -11,6 +11,8 @@ externalRedis:
   existingSecret: argocd-valkey
 
 configs:
+  cm:
+    kustomize.buildOptions: --enable-helm
   params:
     redis.sentinel.hosts: valkey-sentinel.valkey.svc:26379
     redis.sentinel.master: valkey
