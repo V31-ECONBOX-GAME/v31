@@ -1,0 +1,73 @@
+fullnameOverride: keycloak
+replicas: 2
+image:
+  repository: quay.io/keycloak/keycloak
+  tag: "26.8.2"
+command: ["/opt/keycloak/bin/kc.sh"]
+args: ["start", "--import-realm"]
+http:
+  relativePath: /
+service:
+  labels:
+    istio.io/use-waypoint: waypoint
+    istio.io/ingress-use-waypoint: "true"
+proxy:
+  enabled: true
+  mode: xforwarded
+  http:
+    enabled: true
+database:
+  vendor: postgres
+  hostname: postgresql-rw.postgresql.svc.cluster.local
+  port: 5432
+  database: keycloak
+  username: keycloak
+  existingSecret: keycloak-db
+  existingSecretKey: password
+extraEnv: |
+  - name: KC_HOSTNAME
+    value: https://10.200.0.8
+  - name: KC_BOOTSTRAP_ADMIN_USERNAME
+    value: admin
+  - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-bootstrap
+        key: password
+  - name: KC_DB_URL_PROPERTIES
+    value: "?sslmode=verify-full&sslrootcert=/opt/keycloak/conf/postgres/ca.crt"
+  - name: KC_DB_POOL_MAX_SIZE
+    value: "20"
+extraVolumes: |
+  - name: postgres-ca
+    configMap:
+      name: postgresql-ca
+  - name: realm
+    configMap:
+      name: v31-realm
+extraVolumeMounts: |
+  - name: postgres-ca
+    mountPath: /opt/keycloak/conf/postgres
+    readOnly: true
+  - name: realm
+    mountPath: /opt/keycloak/data/import
+    readOnly: true
+extraManifests:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: v31-realm
+      namespace: keycloak
+    data:
+      v31-realm.json: |
+        {
+          "realm": "v31",
+          "enabled": true,
+          "sslRequired": "external",
+          "registrationAllowed": false
+        }
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits: {memory: 1Gi}
+podDisruptionBudget:
+  minAvailable: 1
