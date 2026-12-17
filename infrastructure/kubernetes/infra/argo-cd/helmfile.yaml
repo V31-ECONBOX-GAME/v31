@@ -1,0 +1,19 @@
+helmDefaults:
+  wait: true
+  atomic: true
+  timeout: 600
+repositories:
+  - name: argo
+    url: https://argoproj.github.io/argo-helm
+releases:
+  - name: argocd
+    namespace: argocd
+    chart: argo/argo-cd
+    version: 10.20.12
+    values:
+      - values.yaml
+    hooks:
+      - events: [presync]
+        command: ./sync-valkey-secret.sh
+        args:
+          - '{{ .Release.KubeContext }}'

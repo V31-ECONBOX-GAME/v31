@@ -1,0 +1,17 @@
+redis:
+  enabled: false
+redis-ha:
+  enabled: false
+redisSecretInit:
+  enabled: false
+
+externalRedis:
+  host: valkey.valkey.svc
+  port: 6379
+  existingSecret: argocd-valkey
+
+configs:
+  params:
+    redis.sentinel.hosts: valkey-sentinel.valkey.svc:26379
+    redis.sentinel.master: valkey
+    redis.db: "1"
