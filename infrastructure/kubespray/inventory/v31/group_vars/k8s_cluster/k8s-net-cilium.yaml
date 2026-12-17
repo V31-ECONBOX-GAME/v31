@@ -1,10 +1,13 @@
 cilium_kube_proxy_replacement: true
+cilium_cni_exclusive: false
 cilium_operator_replicas: 1
 cilium_tunnel_mode: disabled
 cilium_auto_direct_node_routes: true
 cilium_native_routing_cidr: "{{ kube_pods_subnet }}"
 cilium_extra_values:
   devices: lima0
+  socketLB:
+    hostNamespaceOnly: true
   loadBalancer:
     algorithm: maglev
   envoy:
