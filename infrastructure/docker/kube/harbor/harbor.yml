@@ -1,0 +1,19 @@
+hostname: 10.10.0.60
+http:
+  port: 80
+https:
+  port: 443
+  certificate: /tls/server.crt
+  private_key: /tls/server.key
+data_volume: /data
+jobservice:
+  max_job_workers: 10
+  job_loggers: [file]
+  logger_sweeper_duration: 1
+notification:
+  webhook_job_max_retry: 3
+  webhook_job_http_client_timeout: 3
+log:
+  level: info
+  local:
+    location: /var/log/harbor
