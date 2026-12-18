@@ -1,0 +1,56 @@
+apiVersion: restate.dev/v1
+kind: RestateCluster
+metadata:
+  name: restate
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  cluster:
+    autoProvision: true
+  compute:
+    image: restatedev/restate:1.8.2
+    replicas: 3
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        memory: 3Gi
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: restate
+  storage:
+    storageClassName: topolvm-provisioner
+    storageRequestBytes: 17179869184 # 16 GiB per node
+  config: |
+    roles = ["worker", "admin", "log-server", "metadata-server", "http-ingress"]
+    auto-provision = false
+    default-num-partitions = 6
+    default-replication = 2
+    rocksdb-total-memory-size = "1 GiB"
+
+    [metadata-client]
+    addresses = ["http://restate-cluster:5122/"]
+
+    [bifrost]
+    default-provider = "replicated"
+  security:
+    networkPeers:
+      ingress:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-apps
+    networkEgressRules:
+      # Kubespray NodeLocal DNSCache
+      - to:
+          - ipBlock:
+              cidr: 169.254.25.10/32
+        ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
