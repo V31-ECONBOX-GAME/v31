@@ -3,17 +3,39 @@ http:
   port: 80
 https:
   port: 443
-  certificate: /tls/server.crt
-  private_key: /tls/server.key
-data_volume: /data
+  certificate: /data/harbor/tls/server.crt
+  private_key: /data/harbor/tls/server.key
+
+harbor_admin_password: Harbor12345
+
+external_database:
+  harbor:
+    host: 10.10.0.60
+    port: 5432
+    db_name: registry
+    username: postgres
+    password: "qwerty"
+    ssl_mode: disable
+
+external_redis:
+  host: 10.10.0.60:6379
+  username: default
+  password: "qwerty"
+
+data_volume: /data/harbor/data
+
 jobservice:
   max_job_workers: 10
-  job_loggers: [file]
+  job_loggers: [STD_OUTPUT, FILE]
   logger_sweeper_duration: 1
+
 notification:
   webhook_job_max_retry: 3
   webhook_job_http_client_timeout: 3
+
 log:
   level: info
   local:
-    location: /var/log/harbor
+    location: /data/harbor/log
+
+_version: 2.16.0
