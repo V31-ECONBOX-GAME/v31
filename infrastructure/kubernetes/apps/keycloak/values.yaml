@@ -1,0 +1,66 @@
+fullnameOverride: keycloak
+replicas: 2
+args:
+  - start
+
+database:
+  vendor: postgres
+  hostname: postgresql-rw.postgresql.svc
+  port: 5432
+  database: keycloak
+  username: keycloak
+  existingSecret: keycloak-db
+  existingSecretKey: password
+
+extraEnv:
+  - name: KC_DB_TLS_MODE
+    value: verify-server
+  - name: KC_DB_TLS_TRUST_STORE_FILE
+    value: /etc/keycloak/postgresql/ca.crt
+  - name: KC_HOSTNAME
+    value: https://keycloak.v31bank.internal
+  - name: KC_BOOTSTRAP_ADMIN_USERNAME
+    value: bootstrap-admin
+  - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-bootstrap
+        key: password
+extraVolumes:
+  - name: postgresql-ca
+    secret:
+      secretName: keycloak-db
+      items:
+        - key: ca.crt
+          path: ca.crt
+extraVolumeMounts:
+  - name: postgresql-ca
+    mountPath: /etc/keycloak/postgresql
+    readOnly: true
+
+http:
+  relativePath: /
+proxy:
+  mode: xforwarded
+service:
+  httpsPort: null
+serviceAccount:
+  automountServiceAccountToken: false
+securityContext:
+  runAsUser: 1000
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+podSecurityContext:
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+podDisruptionBudget:
+  minAvailable: 1
+resources:
+  requests:
+    cpu: 500m
+    memory: 768Mi
+  limits:
+    memory: 1536Mi

@@ -1,0 +1,48 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: keycloak
+  namespace: istio-ingress
+spec:
+  secretName: keycloak-gateway-tls
+  dnsNames:
+    - keycloak.v31bank.internal
+  issuerRef:
+    kind: ClusterIssuer
+    name: app-ca
+---
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: keycloak
+  namespace: istio-ingress
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        name: https-keycloak
+        number: 443
+        protocol: HTTPS
+      hosts:
+        - keycloak/keycloak.v31bank.internal
+      tls:
+        mode: SIMPLE
+        credentialName: keycloak-gateway-tls
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: keycloak
+  namespace: keycloak
+spec:
+  hosts:
+    - keycloak.v31bank.internal
+  gateways:
+    - istio-ingress/keycloak
+  http:
+    - route:
+        - destination:
+            host: keycloak-http.keycloak.svc.cluster.local
+            port:
+              number: 80
