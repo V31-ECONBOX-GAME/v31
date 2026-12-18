@@ -3,9 +3,12 @@ kind: Kustomization
 
 resources:
   - namespaces.yaml
-  - cni
+  - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
   - istiod
+  - cni
+  - ztunnel
   - gateway
+  - waypoint.yaml
 
 helmCharts:
   - name: base

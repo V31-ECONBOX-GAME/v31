@@ -2,7 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 commonAnnotations:
-  argocd.argoproj.io/sync-wave: "2"
+  argocd.argoproj.io/sync-wave: "1"
 
 helmCharts:
   - name: istiod
@@ -11,8 +11,7 @@ helmCharts:
     releaseName: istiod
     namespace: istio-system
     valuesInline:
-      cni:
-        enabled: true
+      profile: ambient
       base:
         validationFailurePolicy: Fail
       autoscaleMin: 2

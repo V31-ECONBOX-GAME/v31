@@ -2,10 +2,20 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: istio-system
+  labels:
+    # ztunnel enters workload network namespaces and mounts the node CNI socket.
+    pod-security.kubernetes.io/enforce: privileged
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
   name: istio-ingress
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-apps
   labels:
-    istio-injection: enabled
+    istio.io/dataplane-mode: ambient
+    istio.io/use-waypoint: waypoint
+    istio.io/ingress-use-waypoint: "true"
