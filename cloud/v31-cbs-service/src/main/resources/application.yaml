@@ -4,9 +4,9 @@ spring:
   jackson:
     default-property-inclusion: non_null
   datasource:
-    url: jdbc:postgresql://localhost:5432/postgres
-    username: wangxiang
-    password: ""
+    url: jdbc:postgresql://10.10.0.60:5432/postgres
+    username: postgres
+    password: "qwerty"
   flyway:
     schemas: cbs
     default-schema: cbs
