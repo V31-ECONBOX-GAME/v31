@@ -1,8 +1,6 @@
 hostname: 10.10.0.60
-http:
-  port: 80
 https:
-  port: 443
+  port: 18001
   certificate: /data/harbor/tls/server.crt
   private_key: /data/harbor/tls/server.key
 
