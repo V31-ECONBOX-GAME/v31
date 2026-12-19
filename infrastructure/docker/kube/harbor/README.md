@@ -12,7 +12,54 @@ limactl shell docker -- sudo docker compose -p harbor -f /data/harbor/run/docker
 
 ## 首次安装
 
-在尚未安装 Harbor 的 Docker VM 上，确认 `/data` 已挂载，并按 `harbor.yml` 中的路径放好服务端 TLS 证书和私钥。证书需要覆盖 `10.10.0.60`，使用其他地址时同步修改 `hostname`。[Harbor HTTPS 配置](https://goharbor.io/docs/main/install-config/configure-https/)
+在尚未安装 Harbor 的 Docker VM 上，先确认 `/data` 已挂载。
+
+### 准备 HTTPS 证书
+
+现有 Harbor 使用私有 CA `V31 Docker Harbor CA` 签发的 ECDSA P-256 证书。CA 证书位于 `/data/harbor/ca/ca.crt`，服务端证书和私钥分别位于 `/data/harbor/tls/server.crt` 和 `/data/harbor/tls/server.key`。`harbor.yml` 的 `https.certificate` 和 `https.private_key` 指向这两个文件，安装器通过 `prepare` 把它们配置给 Nginx。重装时可以复用已有证书和私钥。[Harbor HTTPS 配置](https://goharbor.io/docs/main/install-config/configure-https/)
+
+在全新 VM 上，从 Mac 执行下面的命令，用 OpenSSL 创建 P-256 CA，并为 `10.10.0.60` 签发带 IP SAN 的 P-256 服务端证书。已有文件时命令会退出。使用其他地址时，同时修改 `harbor_ip` 和 `harbor.yml` 中的 `hostname`。
+
+```bash
+limactl shell docker -- sudo sh -s <<'SH'
+set -eu
+umask 077
+
+harbor_dir=/data/harbor
+harbor_ip=10.10.0.60
+for file in ca/ca.key ca/ca.crt ca/ca.srl tls/server.key tls/server.crt; do
+  if [ -e "$harbor_dir/$file" ]; then
+    printf '已有文件：%s\n' "$harbor_dir/$file" >&2
+    exit 1
+  fi
+done
+
+install -d -m 0700 "$harbor_dir/ca" "$harbor_dir/tls"
+cd "$harbor_dir"
+
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out ca/ca.key
+openssl req -new -x509 -sha256 -days 3650 -key ca/ca.key -out ca/ca.crt \
+  -subj '/CN=V31 Docker Harbor CA' \
+  -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
+  -addext 'keyUsage=critical,keyCertSign,cRLSign'
+
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out tls/server.key
+openssl req -new -key tls/server.key -subj "/CN=$harbor_ip" |
+  openssl x509 -req -sha256 -days 365 -CA ca/ca.crt -CAkey ca/ca.key \
+    -CAcreateserial -out tls/server.crt -extfile /dev/fd/3 3<<EOF
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature
+extendedKeyUsage=serverAuth
+subjectAltName=IP:$harbor_ip
+EOF
+
+openssl verify -CAfile ca/ca.crt -purpose sslserver -verify_ip "$harbor_ip" tls/server.crt
+SH
+```
+
+访问 Harbor 的客户端需要信任 `ca.crt`。CA 私钥 `ca.key` 留在签发端，用于后续续签。
+
+### 安装 Harbor
 
 从 Mac 的本目录启动 [PostgreSQL](../postgresql/compose.yaml) 和 [Valkey](../valkey/compose.yaml)。Harbor 通过 Docker VM 的 `10.10.0.60:5432` 和 `10.10.0.60:6379` 连接两个独立的 Compose 项目。
 
