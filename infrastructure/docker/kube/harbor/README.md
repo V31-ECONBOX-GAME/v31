@@ -16,7 +16,7 @@ limactl shell docker -- sudo docker compose -p harbor -f /data/harbor/run/docker
 
 ### 准备 HTTPS 证书
 
-现有 Harbor 使用私有 CA `V31 Docker Harbor CA` 签发的 ECDSA P-256 证书。CA 证书位于 `/data/harbor/ca/ca.crt`，服务端证书和私钥分别位于 `/data/harbor/tls/server.crt` 和 `/data/harbor/tls/server.key`。`harbor.yml` 的 `https.certificate` 和 `https.private_key` 指向这两个文件，安装器通过 `prepare` 把它们配置给 Nginx。重装时可以复用已有证书和私钥。[Harbor HTTPS 配置](https://goharbor.io/docs/main/install-config/configure-https/)
+现有 Harbor 使用私有 CA `V31 Harbor Root CA` 签发的 ECDSA P-256 证书。CA 证书位于 `/data/harbor/ca/ca.crt`，服务端证书和私钥分别位于 `/data/harbor/tls/server.crt` 和 `/data/harbor/tls/server.key`。`harbor.yml` 的 `https.certificate` 和 `https.private_key` 指向这两个文件，安装器通过 `prepare` 把它们配置给 Nginx。重装时可以复用已有证书和私钥。[Harbor HTTPS 配置](https://goharbor.io/docs/main/install-config/configure-https/)
 
 在全新 VM 上，从 Mac 执行下面的命令，用 OpenSSL 创建 P-256 CA，并为 `10.10.0.60` 签发带 IP SAN 的 P-256 服务端证书。已有文件时命令会退出。使用其他地址时，同时修改 `harbor_ip` 和 `harbor.yml` 中的 `hostname`。
 
@@ -39,7 +39,7 @@ cd "$harbor_dir"
 
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out ca/ca.key
 openssl req -new -x509 -sha256 -days 3650 -key ca/ca.key -out ca/ca.crt \
-  -subj '/CN=V31 Docker Harbor CA' \
+  -subj '/CN=V31 Harbor Root CA' \
   -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
   -addext 'keyUsage=critical,keyCertSign,cRLSign'
 
