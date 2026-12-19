@@ -5,4 +5,3 @@ include:
   - xray/compose.yaml
   - postgresql/compose.yaml
   - valkey/compose.yaml
-  - harbor/compose.yml
