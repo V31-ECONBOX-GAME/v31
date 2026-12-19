@@ -6,7 +6,9 @@ services:
     ports:
       - "10.10.0.60:6379:6379"
     volumes:
-      - data:/data
+      - valkey_data:/data
 
 volumes:
-  data:
+  valkey_data:
+    external: true
+    name: valkey_data

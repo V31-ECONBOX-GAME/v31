@@ -8,7 +8,9 @@ services:
     ports:
       - "10.10.0.60:5432:5432"
     volumes:
-      - data:/var/lib/postgresql
+      - postgresql_data:/var/lib/postgresql
 
 volumes:
-  data:
+  postgresql_data:
+    external: true
+    name: postgresql_data

@@ -78,7 +78,7 @@ curl -fLO https://github.com/goharbor/harbor/releases/download/v2.16.0/harbor-on
 sudo install -d -m 0700 /data/harbor/run
 sudo tar -xzf harbor-online-installer-v2.16.0-arm64.tgz -C /data/harbor/run --strip-components=1
 sudo install -m 0600 /Users/wangxiang/IdeaProjects/v31/infrastructure/docker/kube/harbor/harbor.yml /data/harbor/run/harbor.yml
-sudo sh -c 'cd /data/harbor/run && COMPOSE_PROJECT_NAME=harbor ./install.sh'
+sudo sh -c 'cd /data/harbor/run && COMPOSE_PROJECT_NAME=kube ./install.sh'
 ```
 
 官方安装器会生成 `/data/harbor/run/docker-compose.yml` 并启动 Harbor。首次登录使用 `admin` 和 `harbor.yml` 中的 `harbor_admin_password`。[官方安装说明](https://goharbor.io/docs/main/install-config/run-installer-script/)

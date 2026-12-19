@@ -1,3 +1,8 @@
+name: kube
+
 include:
   - frr/compose.yaml
   - xray/compose.yaml
+  - postgresql/compose.yaml
+  - valkey/compose.yaml
+  - harbor/compose.yml
