@@ -18,4 +18,5 @@
 
 [Rule]
 IP-CIDR,10.200.0.0/24,kube
+IP-CIDR,10.10.0.60/32,kube
 ```
