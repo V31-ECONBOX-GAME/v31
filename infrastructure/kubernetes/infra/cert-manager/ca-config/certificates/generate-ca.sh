@@ -46,11 +46,11 @@ mkdir -p "$stage/new/root" "$stage/new/intermediates"
 root="$stage/new/root/root-ca"
 generate_key() {
   # Go's X.509 parser requires named EC parameters.
-  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:secp384r1 \
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 \
     -pkeyopt ec_param_enc:named_curve -out "$1"
 }
 generate_key "$root.key"
-openssl req -new -x509 -sha384 -days 3650 -subj '/CN=V31 v31-prod Root CA' \
+openssl req -new -x509 -sha256 -days 3650 -subj '/CN=V31 v31-prod Root CA' \
   -key "$root.key" -out "$root.crt" \
   -addext 'basicConstraints=critical,CA:TRUE,pathlen:1' \
   -addext 'keyUsage=critical,keyCertSign,cRLSign' \
@@ -71,9 +71,9 @@ while IFS= read -r issuer; do
   directory="$stage/new/intermediates/$issuer"
   mkdir "$directory"
   generate_key "$directory/$issuer.key"
-  openssl req -new -sha384 -subj "/CN=$issuer" -key "$directory/$issuer.key" -out "$stage/intermediate.csr"
+  openssl req -new -sha256 -subj "/CN=$issuer" -key "$directory/$issuer.key" -out "$stage/intermediate.csr"
   serial=$(openssl rand -hex 16)
-  if ! openssl x509 -req -sha384 -days 1825 -set_serial "0x$serial" \
+  if ! openssl x509 -req -sha256 -days 1825 -set_serial "0x$serial" \
     -in "$stage/intermediate.csr" -CA "$root.crt" -CAkey "$root.key" \
     -extfile "$stage/intermediate.cnf" -out "$directory/$issuer.crt" 2>"$stage/signing.log"; then
     printf 'Failed to sign %s.\n' "$issuer" >&2
