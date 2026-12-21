@@ -16,33 +16,45 @@ controller:
 resources:
   topolvm_node:
     requests:
-      cpu: 200m
-      memory: 200Mi
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      memory: 192Mi
   csi_registrar:
     requests:
       cpu: 25m
-      memory: 10Mi
+      memory: 32Mi
+    limits:
+      memory: 64Mi
   liveness_probe:
     requests:
       cpu: 25m
-      memory: 10Mi
+      memory: 32Mi
+    limits:
+      memory: 64Mi
   topolvm_controller:
     requests:
-      cpu: 50m
-      memory: 50Mi
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
   csi_provisioner:
     requests:
-      cpu: 50m
-      memory: 50Mi
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      memory: 192Mi
   csi_resizer:
     requests:
-      cpu: 50m
-      memory: 50Mi
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      memory: 192Mi
 storageClasses:
   - name: topolvm-provisioner
     storageClass:
       fsType: xfs
-      reclaimPolicy: Retain
+      reclaimPolicy: Delete
       isDefaultClass: true
       volumeBindingMode: WaitForFirstConsumer
       allowVolumeExpansion: true
