@@ -7,29 +7,29 @@ global:
 replicaCount: 1
 resources:
   requests:
-    cpu: 100m
-    memory: 256Mi
+    cpu: 25m
+    memory: 64Mi
   limits:
-    memory: 768Mi
+    memory: 128Mi
 podDisruptionBudget:
   enabled: false
 webhook:
   replicaCount: 1
   resources:
     requests:
-      cpu: 50m
-      memory: 128Mi
+      cpu: 20m
+      memory: 32Mi
     limits:
-      memory: 256Mi
+      memory: 64Mi
   podDisruptionBudget:
     enabled: false
 cainjector:
   replicaCount: 1
   resources:
     requests:
-      cpu: 50m
-      memory: 256Mi
+      cpu: 20m
+      memory: 96Mi
     limits:
-      memory: 768Mi
+      memory: 192Mi
   podDisruptionBudget:
     enabled: false

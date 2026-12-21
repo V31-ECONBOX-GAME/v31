@@ -1,10 +1,10 @@
 replicaCount: 1
 resources:
   requests:
-    cpu: 50m
-    memory: 128Mi
+    cpu: 15m
+    memory: 48Mi
   limits:
-    memory: 384Mi
+    memory: 96Mi
 podDisruptionBudget:
   enabled: false
 defaultPackage:
