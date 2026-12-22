@@ -12,3 +12,13 @@ releases:
     version: 1.1.1
     values:
       - values.yaml
+    hooks:
+      - events: [presync]
+        command: kubectl
+        args:
+          - --context
+          - '{{ .Release.KubeContext }}'
+          - apply
+          - --server-side
+          - -f
+          - tls.yaml
