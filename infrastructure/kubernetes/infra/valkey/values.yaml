@@ -92,3 +92,4 @@ tls:
 extraConfig: |
   appendonly yes
   appendfsync everysec
+  tls-auto-reload-interval 3600
