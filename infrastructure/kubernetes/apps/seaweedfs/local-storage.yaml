@@ -4,7 +4,7 @@ metadata:
   name: seaweedfs-local
 provisioner: kubernetes.io/no-provisioner
 volumeBindingMode: WaitForFirstConsumer
-reclaimPolicy: Retain
+reclaimPolicy: Delete
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -15,9 +15,10 @@ spec:
   capacity:
     storage: 50Gi
   accessModes: [ReadWriteOnce]
-  persistentVolumeReclaimPolicy: Retain
+  persistentVolumeReclaimPolicy: Delete
   local:
-    path: /var/lib/seaweedfs
+    path: /dev/disk/by-label/lima-w1-s3
+    fsType: xfs
   nodeAffinity:
     required:
       nodeSelectorTerms:
@@ -35,9 +36,10 @@ spec:
   capacity:
     storage: 50Gi
   accessModes: [ReadWriteOnce]
-  persistentVolumeReclaimPolicy: Retain
+  persistentVolumeReclaimPolicy: Delete
   local:
-    path: /var/lib/seaweedfs
+    path: /dev/disk/by-label/lima-w2-s3
+    fsType: xfs
   nodeAffinity:
     required:
       nodeSelectorTerms:
@@ -55,9 +57,10 @@ spec:
   capacity:
     storage: 50Gi
   accessModes: [ReadWriteOnce]
-  persistentVolumeReclaimPolicy: Retain
+  persistentVolumeReclaimPolicy: Delete
   local:
-    path: /var/lib/seaweedfs
+    path: /dev/disk/by-label/lima-w3-s3
+    fsType: xfs
   nodeAffinity:
     required:
       nodeSelectorTerms:

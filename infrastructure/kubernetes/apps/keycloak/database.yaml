@@ -21,4 +21,4 @@ spec:
     name: postgresql
   name: keycloak
   owner: keycloak
-  databaseReclaimPolicy: retain
+  databaseReclaimPolicy: delete

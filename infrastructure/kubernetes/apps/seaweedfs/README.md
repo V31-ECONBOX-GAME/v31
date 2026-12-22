@@ -4,7 +4,7 @@ Argo CD Application 的 Git 源路径为 `infrastructure/kubernetes/apps/seaweed
 
 ## 首次同步
 
-确认三个 worker 的专用盘都已挂载到 `/var/lib/seaweedfs`，并已安装 TopoLVM。在本目录执行以下命令，生成 S3 凭据并直接写入集群。已有 `seaweedfs-s3` Secret 时沿用原凭据。
+三个 worker 的 S3 盘使用 XFS，标签分别为 `lima-w1-s3`、`lima-w2-s3`、`lima-w3-s3`。kubelet 按标签为 volume Pod 挂盘。master 和 filer 需要 TopoLVM。在本目录执行以下命令，生成 S3 凭据并直接写入集群。已有 `seaweedfs-s3` Secret 时沿用原凭据。
 
 ```bash
 kubectl apply -f namespace.yaml
