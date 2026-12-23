@@ -1,3 +1,16 @@
+global:
+  domain: &serverIP "10.200.0.2"
+  deploymentStrategy:
+    type: Recreate
+  extraVolumes:
+    - name: root-ca
+      configMap:
+        name: root-ca
+  extraVolumeMounts:
+    - name: root-ca
+      mountPath: /app/config/root-ca
+      readOnly: true
+
 redis:
   enabled: false
 redis-ha:
@@ -9,6 +22,104 @@ externalRedis:
   host: valkey.valkey.svc
   port: 6379
   existingSecret: argocd-valkey
+
+server:
+  replicas: 1
+  service:
+    type: LoadBalancer
+    annotations:
+      lbipam.cilium.io/ips: *serverIP
+  certificate:
+    enabled: true
+    domain: localhost
+    additionalHosts:
+      - argocd-server
+      - argocd-server.argocd.svc
+      - argocd-server.argocd.svc.cluster.local
+    issuer: &infraIssuer
+      kind: ClusterIssuer
+      name: infra-ca
+    privateKey: &tlsPrivateKey
+      algorithm: ECDSA
+      size: 256
+      encoding: PKCS8
+      rotationPolicy: Always
+    usages:
+      - digital signature
+      - server auth
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+  autoscaling:
+    enabled: false
+  extraArgs: &valkeyAndRepoArgs
+    - --redis-use-tls
+    - --redis-ca-certificate=/app/config/root-ca/ca.crt
+    - --repo-server-ca-cert-path=/app/config/root-ca/ca.crt
+
+repoServer:
+  extraArgs:
+    - --redis-use-tls
+    - --redis-ca-certificate=/app/config/root-ca/ca.crt
+  replicas: 1
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+  autoscaling:
+    enabled: false
+
+controller:
+  extraArgs: *valkeyAndRepoArgs
+  replicas: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  dynamicClusterDistribution: false
+
+dex:
+  enabled: false
+
+applicationSet:
+  extraArgs:
+    - --repo-server-ca-cert-path=/app/config/root-ca/ca.crt
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+notifications:
+  enabled: false
+
+extraObjects:
+  - apiVersion: cert-manager.io/v1
+    kind: Certificate
+    metadata:
+      name: argocd-repo-server
+      namespace: argocd
+    spec:
+      secretName: argocd-repo-server-serving-tls
+      issuerRef: *infraIssuer
+      privateKey: *tlsPrivateKey
+      usages:
+        - digital signature
+        - server auth
+      dnsNames:
+        - argocd-repo-server
+        - argocd-repo-server.argocd
+        - argocd-repo-server.argocd.svc
+        - argocd-repo-server.argocd.svc.cluster.local
 
 configs:
   cm:

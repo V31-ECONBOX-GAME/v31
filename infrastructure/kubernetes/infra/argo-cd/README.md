@@ -1,31 +1,55 @@
-# Argo CD
-
-## 部署
-
-在本目录执行以下命令。首次安装和配置升级时，Helmfile 调用 `kubectl` 和 `jq`，将 `valkey` 命名空间的两组凭据同步到 `argocd/argocd-valkey`。
+## 1. 删除
 
 ```bash
-helmfile apply
-kubectl -n argocd get pods
+cd /Users/wangxiang/IdeaProjects/v31/infrastructure/kubernetes/infra/argo-cd
+
+helmfile --kube-context v31-prod destroy --deleteWait
+kubectl --context v31-prod -n argocd delete secret argocd-valkey argocd-server-tls argocd-repo-server-serving-tls --ignore-not-found
 ```
 
-Argo CD 通过 `valkey-sentinel.valkey.svc:26379` 发现组 `valkey` 的当前主库，使用逻辑库 1 存储缓存。数据连接使用 `default` 账户，主库发现使用 `sentinel` 账户。
-
-## 访问
+## 2. 安装 / 更新
 
 ```bash
-kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+cd /Users/wangxiang/IdeaProjects/v31/infrastructure/kubernetes/infra/argo-cd
+
+# 先部署启用 TLS 的 Valkey，本机需安装 jq
+kubectl --context v31-prod wait --for=condition=Ready --timeout=120s clusterissuer/infra-ca
+helmfile --kube-context v31-prod sync
+
+# 等待两张 ECDSA P-256 证书就绪，确认入口 IP 为 10.200.0.2
+kubectl --context v31-prod -n argocd wait --for=condition=Ready --timeout=120s \
+  certificate/argocd-server certificate/argocd-repo-server
+kubectl --context v31-prod -n argocd get svc argocd-server
+```
+
+## 3. 从 macOS 访问
+
+```bash
+# 在本目录验证 HTTPS
+curl --fail --cacert ../cert-manager/ca-config/certificates/root/root-ca.crt https://10.200.0.2/healthz
+
+# 本机信任上述根证书后，用 admin 和初始密码登录
+kubectl --context v31-prod -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
 echo
-kubectl -n argocd port-forward svc/argocd-server 8080:443
+open https://10.200.0.2
 ```
 
-打开 <https://localhost:8080>，以 `admin` 登录。
-
-## Valkey 凭据轮换
-
-Valkey 端完成轮换后，在本目录同步新凭据并重启使用缓存的组件，使它们重新读取 Secret。
+## 4. 运维
 
 ```bash
-./sync-valkey-secret.sh
-kubectl -n argocd rollout restart deployment/argocd-server deployment/argocd-repo-server statefulset/argocd-application-controller
+# 应用同步期间查看各容器资源用量
+kubectl --context v31-prod -n argocd top pod --containers
+```
+
+```bash
+# Repo Server 证书续期后，重启以加载新证书
+kubectl --context v31-prod -n argocd rollout restart deployment/argocd-repo-server
+kubectl --context v31-prod -n argocd rollout status deployment/argocd-repo-server
+```
+
+```bash
+# Valkey 密码轮换后，同步凭据并重启使用缓存的组件
+./sync-valkey-secret.sh v31-prod
+kubectl --context v31-prod -n argocd rollout restart \
+  deployment/argocd-server deployment/argocd-repo-server statefulset/argocd-application-controller
 ```

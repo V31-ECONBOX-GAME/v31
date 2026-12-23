@@ -4,8 +4,14 @@ set -euo pipefail
 context=${1:-$(kubectl config current-context)}
 kube=(kubectl --context "$context")
 
-"${kube[@]}" create namespace argocd --dry-run=client -o yaml |
-  "${kube[@]}" apply --server-side -f -
+"${kube[@]}" apply --server-side -f - <<'EOF'
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
+  labels:
+    v31bank.org/trust-root-ca: "true"
+EOF
 
 "${kube[@]}" -n valkey get secret valkey-credentials valkey-sentinel-credentials -o json |
   jq -e '

@@ -12,6 +12,30 @@ releases:
     version: 10.20.12
     values:
       - values.yaml
+    strategicMergePatches:
+      # Chart 只支持 DNS SAN，macOS 按 IP 访问时还需要 IP SAN。
+      - apiVersion: cert-manager.io/v1
+        kind: Certificate
+        metadata:
+          name: argocd-server
+          namespace: argocd
+        spec:
+          ipAddresses:
+            - "10.200.0.2"
+      # 只有 Repo Server 挂载服务端私钥，首次启动等待 cert-manager 签发。
+      - apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: argocd-repo-server
+          namespace: argocd
+        spec:
+          template:
+            spec:
+              volumes:
+                - name: argocd-repo-server-tls
+                  secret:
+                    secretName: argocd-repo-server-serving-tls
+                    optional: false
     hooks:
       - events: [presync]
         command: ./sync-valkey-secret.sh
