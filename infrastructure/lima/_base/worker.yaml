@@ -4,6 +4,9 @@ memory: 10GiB
 disk: 50GiB
 provision:
 - mode: system
+  file:
+    url: keep-guest-ntp.sh
+- mode: system
   script: |
     #!/bin/sh
     set -eu
