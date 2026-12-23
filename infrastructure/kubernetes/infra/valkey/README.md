@@ -39,3 +39,47 @@ done
 helmfile --kube-context v31-prod sync
 kubectl --context v31-prod -n valkey get pods -o wide
 ```
+
+## 3.Kubectl 临时端口转发连接
+```bash
+# 输出密码
+kubectl --context v31-prod -n valkey \
+  get secret valkey-credentials \
+  -o jsonpath='{.data.password}' | base64 -d; echo
+kubectl --context v31-prod -n valkey \
+  get secret valkey-sentinel-credentials \
+  -o jsonpath='{.data.password}' | base64 -d; echo
+```
+### 读
+```bash
+# svc/valkey-read服务端口转发
+kubectl --context v31-prod -n valkey \
+  port-forward svc/valkey-read 6379:6379
+
+# 连接信息
+# 主机: localhost
+# 端口: 6379
+# tls证书: ../cert-manager/ca-config/certificates/root/root-ca.crt
+# 用户名: default
+# 密码: <从上面的命令中获取>
+```
+### 写
+```bash
+# 通过 Sentinel 查询当前 Master
+kubectl --context v31-prod -n valkey exec valkey-sentinel-0 -- \
+  env REDISCLI_AUTH='<从上面的命令中获取>' \
+  valkey-cli --tls --cacert /tls/ca.crt \
+  --user sentinel -p 26379 --raw \
+  SENTINEL get-master-addr-by-name valkey
+
+# valkey pod端口转发(根据上面查到的修改)
+kubectl --context v31-prod -n valkey \
+  port-forward pod/valkey-0 6379:6379
+
+# 连接信息
+# 主机: localhost
+# 端口: 6379
+# tls证书: ../cert-manager/ca-config/certificates/root/root-ca.crt
+# 用户名: default
+# 密码: <从上面的命令中获取>
+```
