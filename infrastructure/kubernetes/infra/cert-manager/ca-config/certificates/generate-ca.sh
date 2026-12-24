@@ -20,10 +20,11 @@ fi
 mkdir -p root
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 \
   -pkeyopt ec_param_enc:named_curve -out root/root-ca.key
-openssl req -new -x509 -sha256 -days 3650 -key root/root-ca.key -out root/root-ca.crt \
-  -subj '/CN=CertManager Root CA' \
-  -addext 'basicConstraints=critical,CA:TRUE,pathlen:1' \
-  -addext 'keyUsage=critical,keyCertSign,cRLSign'
+openssl x509 -new -sha256 -days 3650 -key root/root-ca.key -out root/root-ca.crt \
+  -set_subject '/CN=CertManager Root CA' \
+  -extfile <(printf '%s\n' \
+    'basicConstraints=critical,CA:TRUE,pathlen:1' \
+    'keyUsage=critical,keyCertSign,cRLSign')
 
 issuer_common_name() {
   LC_ALL=C awk -F '-+' '{
@@ -51,9 +52,10 @@ while IFS= read -r issuer; do
     -pkeyopt ec_param_enc:named_curve -out "$directory/$issuer.key"
   common_name=$(issuer_common_name "$issuer")
   serial=$(openssl rand -hex 16)
-  openssl req -new -x509 -sha256 -days 1825 -set_serial "0x$serial" \
-    -key "$directory/$issuer.key" -subj "/CN=$common_name" \
+  openssl x509 -new -sha256 -days 1825 -set_serial "0x$serial" \
+    -set_subject "/CN=$common_name" -force_pubkey "$directory/$issuer.key" \
     -CA root/root-ca.crt -CAkey root/root-ca.key -out "$directory/$issuer.crt" \
-    -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
-    -addext 'keyUsage=critical,keyCertSign,cRLSign'
+    -extfile <(printf '%s\n' \
+      'basicConstraints=critical,CA:TRUE,pathlen:0' \
+      'keyUsage=critical,keyCertSign,cRLSign')
 done <<<"$issuers"
