@@ -61,6 +61,8 @@ server:
     - --repo-server-ca-cert-path=/app/config/root-ca/ca.crt
 
 repoServer:
+  deploymentAnnotations:
+    secret.reloader.stakater.com/reload: argocd-repo-server-serving-tls
   extraArgs:
     - --redis-use-tls
     - --redis-ca-certificate=/app/config/root-ca/ca.crt

@@ -13,7 +13,8 @@ kubectl --context v31-prod -n argocd delete secret \
 ```bash
 cd /Users/wangxiang/IdeaProjects/v31/infrastructure/kubernetes/infra/argo-cd
 
-# 先安装 cert-manager、External Secrets 和启用 TLS 的 Valkey
+# 先安装 cert-manager、External Secrets、启用 TLS 的 Valkey 和 Reloader
+# Repo Server 的 TLS Secret 更新后，Reloader 会自动重启 Repo Server
 kubectl --context v31-prod wait --for=condition=Ready --timeout=120s clusterissuer/infra-ca
 helmfile --kube-context v31-prod sync
 
@@ -32,7 +33,6 @@ cd /Users/wangxiang/IdeaProjects/v31/infrastructure/kubernetes/infra/argo-cd
 curl --fail --cacert ../cert-manager/ca-config/certificates/root/root-ca.crt https://10.200.0.2/healthz
 
 # macOS 信任根 CA 后，用 admin 和初始密码登录
-kubectl --context v31-prod -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
-echo
+kubectl --context v31-prod -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
 open https://10.200.0.2
 ```
