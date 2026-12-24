@@ -35,7 +35,6 @@
         key_usage:
           - keyCertSign
           - cRLSign
-          - digitalSignature
         key_usage_critical: true
       register: etcd_root_ca_csr
     - name: Create the etcd root CA certificate

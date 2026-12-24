@@ -44,10 +44,10 @@
         that:
           - kube_root_ca.public_key_type == 'ECC'
           - kube_root_ca.public_key_data.curve == 'secp256r1'
-          - kube_root_ca.subject.commonName == 'kubernetes'
+          - kube_root_ca.subject.commonName == 'Kubernetes Root CA'
           - kube_root_ca.basic_constraints == ['CA:TRUE']
           - kube_root_ca.basic_constraints_critical
-          - kube_root_ca.key_usage | sort == ['Certificate Sign', 'Digital Signature']
+          - kube_root_ca.key_usage == ['Certificate Sign']
           - kube_root_ca.key_usage_critical
           - kube_root_ca.valid_at.day_before_expiry
           - not kube_root_ca.valid_at.day_after_expiry
@@ -81,7 +81,7 @@
           - item.basic_constraints == ['CA:FALSE']
           - item.key_usage == ['Digital Signature']
           - item.key_usage_critical
-          - item.issuer.commonName == 'kubernetes'
+          - item.issuer.commonName == 'Kubernetes Root CA'
           - item.subject.commonName == item.item
           - item.subject_alt_name | sort == controller_manager_scheduler_cert_sans | sort
           - item.extended_key_usage == ['TLS Web Server Authentication']

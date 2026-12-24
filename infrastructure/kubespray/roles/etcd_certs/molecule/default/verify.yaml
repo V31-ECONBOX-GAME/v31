@@ -51,7 +51,7 @@
           - etcd_root_ca.subject.commonName == 'Etcd Root CA'
           - etcd_root_ca.basic_constraints == ['CA:TRUE']
           - etcd_root_ca.basic_constraints_critical
-          - etcd_root_ca.key_usage | sort == ['Certificate Sign', 'CRL Sign', 'Digital Signature']
+          - etcd_root_ca.key_usage | sort == ['Certificate Sign', 'CRL Sign']
           - etcd_root_ca.key_usage_critical
           - etcd_root_ca.fingerprints.sha256 == hostvars['control-plane1'].etcd_root_ca.fingerprints.sha256
           - etcd_root_ca.valid_at.day_before_expiry
