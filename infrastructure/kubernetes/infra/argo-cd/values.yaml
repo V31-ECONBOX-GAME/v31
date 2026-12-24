@@ -103,6 +103,78 @@ notifications:
   enabled: false
 
 extraObjects:
+  - apiVersion: v1
+    kind: ServiceAccount
+    metadata:
+      name: argocd-valkey-reader
+      namespace: argocd
+    automountServiceAccountToken: false
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      name: argocd-valkey-reader
+      namespace: valkey
+    rules:
+      - apiGroups: [""]
+        resources: ["secrets"]
+        resourceNames: ["valkey-credentials", "valkey-sentinel-credentials"]
+        verbs: ["get"]
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata:
+      name: argocd-valkey-reader
+      namespace: valkey
+    subjects:
+      - kind: ServiceAccount
+        name: argocd-valkey-reader
+        namespace: argocd
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: Role
+      name: argocd-valkey-reader
+  - apiVersion: external-secrets.io/v1
+    kind: SecretStore
+    metadata:
+      name: valkey
+      namespace: argocd
+    spec:
+      provider:
+        kubernetes:
+          remoteNamespace: valkey
+          server:
+            caProvider:
+              type: ConfigMap
+              name: kube-root-ca.crt
+              key: ca.crt
+          auth:
+            serviceAccount:
+              name: argocd-valkey-reader
+  - apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: argocd-valkey
+      namespace: argocd
+    spec:
+      refreshInterval: 1m
+      secretStoreRef:
+        kind: SecretStore
+        name: valkey
+      target:
+        name: argocd-valkey
+        template:
+          mergePolicy: Merge
+          data:
+            redis-username: default
+            redis-sentinel-username: sentinel
+      data:
+        - secretKey: redis-password
+          remoteRef:
+            key: valkey-credentials
+            property: password
+        - secretKey: redis-sentinel-password
+          remoteRef:
+            key: valkey-sentinel-credentials
+            property: password
   - apiVersion: cert-manager.io/v1
     kind: Certificate
     metadata:

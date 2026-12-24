@@ -24,3 +24,8 @@ releases:
             value:
               algorithm: ECDSA
               size: 256
+          - op: replace
+            path: /spec/usages
+            value:
+              - digital signature
+              - server auth

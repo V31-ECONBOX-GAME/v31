@@ -38,6 +38,11 @@ releases:
                     optional: false
     hooks:
       - events: [presync]
-        command: ./sync-valkey-secret.sh
+        command: kubectl
         args:
+          - --context
           - '{{ .Release.KubeContext }}'
+          - apply
+          - --server-side
+          - -f
+          - namespace.yaml

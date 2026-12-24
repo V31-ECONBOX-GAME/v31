@@ -11,3 +11,16 @@ releases:
     version: 3.0.0
     values:
       - values.yaml
+    jsonPatches:
+      - target:
+          group: cert-manager.io
+          version: v1
+          kind: Certificate
+          name: external-secrets-webhook
+          namespace: external-secrets
+        patch:
+          - op: add
+            path: /spec/usages
+            value:
+              - digital signature
+              - server auth
