@@ -1,0 +1,13 @@
+helmDefaults:
+  wait: true
+  atomic: true
+repositories:
+  - name: external-secrets
+    url: https://charts.external-secrets.io
+releases:
+  - name: external-secrets
+    namespace: external-secrets
+    chart: external-secrets/external-secrets
+    version: 3.0.0
+    values:
+      - values.yaml
