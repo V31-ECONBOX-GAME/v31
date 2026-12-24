@@ -63,15 +63,30 @@ subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always
 CONF
 
+issuer_common_name() {
+  LC_ALL=C awk -F '-+' '{
+    sub(/-+$/, "")
+    for (i = 1; i <= NF; i++) {
+      word = toupper(substr($i, 1, 1)) substr($i, 2)
+      if (i == NF && word == "Ca") {
+        word = "CA"
+      }
+      printf "%s%s", (i == 1 ? "" : " "), word
+    }
+    print ""
+  }' <<<"$1"
+}
+
 while IFS= read -r issuer; do
   if [[ ! "$issuer" =~ ^[a-z0-9][a-z0-9-]*$ || "$issuer" == root-ca ]]; then
     printf 'Invalid intermediate CA name: %s\n' "$issuer" >&2
     exit 1
   fi
+  common_name=$(issuer_common_name "$issuer")
   directory="$stage/new/intermediates/$issuer"
   mkdir "$directory"
   generate_key "$directory/$issuer.key"
-  openssl req -new -sha256 -subj "/CN=$issuer" -key "$directory/$issuer.key" -out "$stage/intermediate.csr"
+  openssl req -new -sha256 -subj "/CN=$common_name" -key "$directory/$issuer.key" -out "$stage/intermediate.csr"
   serial=$(openssl rand -hex 16)
   if ! openssl x509 -req -sha256 -days 1825 -set_serial "0x$serial" \
     -in "$stage/intermediate.csr" -CA "$root.crt" -CAkey "$root.key" \
