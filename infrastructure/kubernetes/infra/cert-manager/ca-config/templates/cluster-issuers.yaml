@@ -1,4 +1,6 @@
+{{- $root := required "missing certificates/root/root-ca.crt; run generate-ca.sh first" (.Files.Get "certificates/root/root-ca.crt") }}
 {{- range $name, $issuer := .Values.issuers }}
+{{- $secretName := required (printf "issuers.%s.signingSecretName is required" $name) $issuer.signingSecretName }}
 ---
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
@@ -6,5 +8,18 @@ metadata:
   name: {{ $name | quote }}
 spec:
   ca:
-    secretName: {{ required (printf "issuers.%s.signingSecretName is required" $name) $issuer.signingSecretName | quote }}
+    secretName: {{ $secretName | quote }}
+{{- $path := printf "certificates/intermediates/%s/%s" $name $name }}
+{{- $certificate := required (printf "missing %s.crt; run generate-ca.sh first" $path) ($.Files.Get (printf "%s.crt" $path)) }}
+{{- $key := required (printf "missing %s.key; run generate-ca.sh first" $path) ($.Files.Get (printf "%s.key" $path)) }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName | quote }}
+  namespace: {{ $.Release.Namespace }}
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ printf "%s\n%s" ($certificate | trimSuffix "\n") $root | b64enc | quote }}
+  tls.key: {{ $key | b64enc | quote }}
 {{- end }}

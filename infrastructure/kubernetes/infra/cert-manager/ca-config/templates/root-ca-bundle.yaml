@@ -13,3 +13,13 @@ spec:
     namespaceSelector:
       matchLabels:
         v31bank.org/trust-root-ca: "true"
+{{- $root := required "missing certificates/root/root-ca.crt; run generate-ca.sh first" (.Files.Get "certificates/root/root-ca.crt") }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: root-ca-source
+  namespace: trust-manager
+data:
+  ca.crt: |
+    {{- $root | trimSuffix "\n" | nindent 4 }}

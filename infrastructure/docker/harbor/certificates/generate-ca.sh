@@ -18,12 +18,10 @@ openssl req -new -x509 -sha256 -days 3650 -key root/root-ca.key -out root/root-c
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 \
   -pkeyopt ec_param_enc:named_curve -out proxy/proxy-ca.key
 serial=$(openssl rand -hex 16)
-openssl req -new -key proxy/proxy-ca.key -subj "/CN=harbor-proxy" |
-  openssl x509 -req -sha256 -days 365 -set_serial "0x$serial" \
-    -CA root/root-ca.crt -CAkey root/root-ca.key \
-    -out proxy/proxy-ca.crt -extfile /dev/fd/3 3<<EOF
-basicConstraints=critical,CA:FALSE
-keyUsage=critical,digitalSignature
-extendedKeyUsage=serverAuth
-subjectAltName=IP:$harbor_ip
-EOF
+openssl req -new -x509 -sha256 -days 365 -set_serial "0x$serial" \
+  -key proxy/proxy-ca.key -subj '/CN=harbor-proxy' \
+  -CA root/root-ca.crt -CAkey root/root-ca.key -out proxy/proxy-ca.crt \
+  -addext 'basicConstraints=critical,CA:FALSE' \
+  -addext 'keyUsage=critical,digitalSignature' \
+  -addext 'extendedKeyUsage=serverAuth' \
+  -addext "subjectAltName=IP:$harbor_ip"

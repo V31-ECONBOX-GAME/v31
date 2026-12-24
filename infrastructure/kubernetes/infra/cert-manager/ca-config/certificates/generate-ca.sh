@@ -1,63 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
+
 cd "$(dirname "$0")"
-
-if (( $# != 0 )); then
-  printf 'Usage: %s\n' "$0" >&2
-  exit 2
-fi
-
-issuers=$(helm template ca-config .. --show-only templates/cluster-issuers.yaml |
-  awk '/^  name: "/ {gsub(/"/, "", $2); print $2}')
+issuers=$(awk -F: '
+  /^issuers:/ { in_issuers = 1; next }
+  in_issuers && /^[^[:space:]#]/ { exit }
+  in_issuers && /^  [^[:space:]#][^:]*:/ {
+    sub(/^  ["\047]?/, "", $1)
+    sub(/["\047]?[[:space:]]*$/, "", $1)
+    print $1
+  }
+' ../values.yaml)
 if [[ -z "$issuers" ]]; then
   printf 'No intermediate CAs configured.\n' >&2
   exit 1
 fi
 
-# Build the entire replacement before touching the current files.
-stage=.ca-generation
-if ! mkdir "$stage"; then
-  printf 'Cannot start CA generation. Check %s.\n' "$stage" >&2
-  exit 1
-fi
-published=false
-cleanup() {
-  local status=$? directory
-  trap - EXIT
-  if [[ "$published" == false ]]; then
-    for directory in root intermediates; do
-      if [[ ! -d "$stage/new/$directory" && -e "$directory" && -d "$stage/previous" ]]; then
-        mv "$directory" "$stage/new/" || exit 1
-      fi
-      if [[ -e "$stage/previous/$directory" || -L "$stage/previous/$directory" ]]; then
-        mv "$stage/previous/$directory" . || exit 1
-      fi
-    done
-  fi
-  rm -r "$stage"
-  exit "$status"
-}
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-
-mkdir -p "$stage/new/root" "$stage/new/intermediates"
-root="$stage/new/root/root-ca"
-generate_key() {
-  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 \
-    -pkeyopt ec_param_enc:named_curve -out "$1"
-}
-generate_key "$root.key"
-openssl req -new -x509 -sha256 -days 3650 -subj '/CN=CertManager Root CA' \
-  -key "$root.key" -out "$root.crt" \
+mkdir -p root
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 \
+  -pkeyopt ec_param_enc:named_curve -out root/root-ca.key
+openssl req -new -x509 -sha256 -days 3650 -key root/root-ca.key -out root/root-ca.crt \
+  -subj '/CN=CertManager Root CA' \
   -addext 'basicConstraints=critical,CA:TRUE,pathlen:1' \
   -addext 'keyUsage=critical,keyCertSign,cRLSign'
-
-cat > "$stage/intermediate.cnf" <<'CONF'
-basicConstraints = critical,CA:TRUE,pathlen:0
-keyUsage = critical,keyCertSign,cRLSign
-CONF
 
 issuer_common_name() {
   LC_ALL=C awk -F '-+' '{
@@ -78,27 +44,16 @@ while IFS= read -r issuer; do
     printf 'Invalid intermediate CA name: %s\n' "$issuer" >&2
     exit 1
   fi
-  common_name=$(issuer_common_name "$issuer")
-  directory="$stage/new/intermediates/$issuer"
-  mkdir "$directory"
-  generate_key "$directory/$issuer.key"
-  openssl req -new -sha256 -subj "/CN=$common_name" -key "$directory/$issuer.key" -out "$stage/intermediate.csr"
-  serial=$(openssl rand -hex 16)
-  if ! openssl x509 -req -sha256 -days 1825 -set_serial "0x$serial" \
-    -in "$stage/intermediate.csr" -CA "$root.crt" -CAkey "$root.key" \
-    -extfile "$stage/intermediate.cnf" -out "$directory/$issuer.crt" 2>"$stage/signing.log"; then
-    printf 'Failed to sign %s.\n' "$issuer" >&2
-    cat "$stage/signing.log" >&2
-    exit 1
-  fi
-done <<<"$issuers"
 
-mkdir "$stage/previous"
-for directory in root intermediates; do
-  if [[ -e "$directory" || -L "$directory" ]]; then
-    mv "$directory" "$stage/previous/"
-  fi
-done
-mv "$stage/new/root" "$stage/new/intermediates" .
-published=true
-printf '%s\n' 'Generation complete.'
+  directory="intermediates/$issuer"
+  mkdir -p "$directory"
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 \
+    -pkeyopt ec_param_enc:named_curve -out "$directory/$issuer.key"
+  common_name=$(issuer_common_name "$issuer")
+  serial=$(openssl rand -hex 16)
+  openssl req -new -x509 -sha256 -days 1825 -set_serial "0x$serial" \
+    -key "$directory/$issuer.key" -subj "/CN=$common_name" \
+    -CA root/root-ca.crt -CAkey root/root-ca.key -out "$directory/$issuer.crt" \
+    -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
+    -addext 'keyUsage=critical,keyCertSign,cRLSign'
+done <<<"$issuers"
