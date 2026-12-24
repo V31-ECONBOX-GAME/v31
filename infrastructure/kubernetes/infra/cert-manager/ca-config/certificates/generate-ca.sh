@@ -45,22 +45,17 @@ trap 'exit 143' TERM
 mkdir -p "$stage/new/root" "$stage/new/intermediates"
 root="$stage/new/root/root-ca"
 generate_key() {
-  # Go's X.509 parser requires named EC parameters.
-  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 \
-    -pkeyopt ec_param_enc:named_curve -out "$1"
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out "$1"
 }
 generate_key "$root.key"
 openssl req -new -x509 -sha256 -days 3650 -subj '/CN=CertManager Root CA' \
   -key "$root.key" -out "$root.crt" \
   -addext 'basicConstraints=critical,CA:TRUE,pathlen:1' \
-  -addext 'keyUsage=critical,keyCertSign,cRLSign' \
-  -addext 'subjectKeyIdentifier=hash'
+  -addext 'keyUsage=critical,keyCertSign,cRLSign'
 
 cat > "$stage/intermediate.cnf" <<'CONF'
 basicConstraints = critical,CA:TRUE,pathlen:0
 keyUsage = critical,keyCertSign,cRLSign
-subjectKeyIdentifier = hash
-authorityKeyIdentifier = keyid:always
 CONF
 
 issuer_common_name() {
