@@ -1,6 +1,6 @@
 - name: Check the {{ cert }} certificate
   stat:
-    path: /etc/ssl/etcd/ssl/{{ cert }}.pem
+    path: /etc/ssl/etcd/ssl/{{ etcd_cert_file_stem }}.pem
   register: etcd_cert_file
 
 - name: Issue the {{ cert }} certificate
@@ -8,14 +8,14 @@
   block:
     - name: Create the {{ cert }} private key
       community.crypto.openssl_privatekey:
-        path: /etc/ssl/etcd/ssl/{{ cert }}-key.pem
+        path: /etc/ssl/etcd/ssl/{{ etcd_cert_file_stem }}-key.pem
         type: ECC
         curve: secp256r1
         mode: "0600"
     - name: Create the {{ cert }} signing request
       community.crypto.openssl_csr_pipe:
-        privatekey_path: /etc/ssl/etcd/ssl/{{ cert }}-key.pem
-        common_name: etcd-{{ cert }}
+        privatekey_path: /etc/ssl/etcd/ssl/{{ etcd_cert_file_stem }}-key.pem
+        common_name: "{{ cert }}"
         subject_alt_name: "{{ etcd_cert_sans }}"
         basic_constraints:
           - CA:FALSE
@@ -38,5 +38,5 @@
     - name: Write the {{ cert }} certificate
       copy:
         content: "{{ etcd_signed.certificate }}"
-        dest: /etc/ssl/etcd/ssl/{{ cert }}.pem
+        dest: /etc/ssl/etcd/ssl/{{ etcd_cert_file_stem }}.pem
         mode: "0644"

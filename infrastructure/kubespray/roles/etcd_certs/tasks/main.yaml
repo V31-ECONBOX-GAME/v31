@@ -27,7 +27,7 @@
     - name: Create the etcd root CA signing request
       community.crypto.openssl_csr_pipe:
         privatekey_path: /etc/ssl/etcd/ssl/ca-key.pem
-        common_name: etcd-ca
+        common_name: Etcd Root CA
         use_common_name_for_san: false
         basic_constraints:
           - CA:TRUE
@@ -77,6 +77,8 @@
 
 - name: Issue the etcd certificates
   include_tasks: issue.yaml
+  vars:
+    etcd_cert_file_stem: "{{ cert | regex_replace('^etcd-', '') }}-{{ inventory_hostname }}"
   loop: "{{ etcd_certs }}"
   loop_control:
     loop_var: cert

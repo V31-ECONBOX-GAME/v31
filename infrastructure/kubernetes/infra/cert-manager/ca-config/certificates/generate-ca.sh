@@ -50,7 +50,7 @@ generate_key() {
     -pkeyopt ec_param_enc:named_curve -out "$1"
 }
 generate_key "$root.key"
-openssl req -new -x509 -sha256 -days 3650 -subj '/CN=V31 v31-prod Root CA' \
+openssl req -new -x509 -sha256 -days 3650 -subj '/CN=CertManager Root CA' \
   -key "$root.key" -out "$root.crt" \
   -addext 'basicConstraints=critical,CA:TRUE,pathlen:1' \
   -addext 'keyUsage=critical,keyCertSign,cRLSign' \

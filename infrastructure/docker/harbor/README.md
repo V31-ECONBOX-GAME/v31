@@ -39,7 +39,7 @@ cd "$harbor_dir"
 
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out ca/ca.key
 openssl req -new -x509 -sha256 -days 3650 -key ca/ca.key -out ca/ca.crt \
-  -subj '/CN=V31 Harbor Root CA' \
+  -subj '/CN=Harbor Root CA' \
   -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
   -addext 'keyUsage=critical,keyCertSign,cRLSign'
 

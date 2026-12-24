@@ -48,7 +48,7 @@
         that:
           - etcd_root_ca.public_key_type == 'ECC'
           - etcd_root_ca.public_key_data.curve == 'secp256r1'
-          - etcd_root_ca.subject.commonName == 'etcd-ca'
+          - etcd_root_ca.subject.commonName == 'Etcd Root CA'
           - etcd_root_ca.basic_constraints == ['CA:TRUE']
           - etcd_root_ca.basic_constraints_critical
           - etcd_root_ca.key_usage | sort == ['Certificate Sign', 'CRL Sign', 'Digital Signature']
@@ -83,8 +83,8 @@
           - item.basic_constraints == ['CA:FALSE']
           - item.key_usage == ['Digital Signature']
           - item.key_usage_critical
-          - item.issuer.commonName == 'etcd-ca'
-          - item.subject.commonName == 'etcd-' ~ item.item
+          - item.issuer.commonName == etcd_root_ca.subject.commonName
+          - item.subject.commonName == 'etcd-' ~ (item.item | regex_replace('-' ~ inventory_hostname ~ '$', ''))
           - item.subject_alt_name | sort == etcd_cert_sans | sort
           - item.extended_key_usage | sort == ['TLS Web Client Authentication', 'TLS Web Server Authentication']
           - item.valid_at.day_before_expiry

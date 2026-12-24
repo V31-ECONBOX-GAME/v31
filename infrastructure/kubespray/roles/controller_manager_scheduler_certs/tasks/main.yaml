@@ -27,7 +27,7 @@
     - name: Create the Kubernetes root CA signing request
       community.crypto.openssl_csr_pipe:
         privatekey_path: /etc/kubernetes/ssl/ca.key
-        common_name: kubernetes
+        common_name: Kubernetes Root CA
         use_common_name_for_san: false
         basic_constraints:
           - CA:TRUE
