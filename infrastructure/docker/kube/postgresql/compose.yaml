@@ -11,6 +11,4 @@ services:
       - postgresql_data:/var/lib/postgresql
 
 volumes:
-  postgresql_data:
-    external: true
-    name: postgresql_data
+  valkey_data:

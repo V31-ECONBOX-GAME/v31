@@ -166,7 +166,8 @@ services:
     networks:
       - harbor
     depends_on:
-      - core
+      core:
+        condition: service_healthy
     logging:
       driver: "syslog"
       options:

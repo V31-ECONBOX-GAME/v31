@@ -45,7 +45,8 @@ trap 'exit 143' TERM
 mkdir -p "$stage/new/root" "$stage/new/intermediates"
 root="$stage/new/root/root-ca"
 generate_key() {
-  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out "$1"
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 \
+    -pkeyopt ec_param_enc:named_curve -out "$1"
 }
 generate_key "$root.key"
 openssl req -new -x509 -sha256 -days 3650 -subj '/CN=CertManager Root CA' \
