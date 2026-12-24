@@ -1,0 +1,17 @@
+fullnameOverride: reloader
+
+reloader:
+  watchGlobally: true
+  autoReloadAll: false
+  reloadStrategy: annotations
+  reloadOnCreate: true
+  syncAfterRestart: true
+  enableHA: false
+  deployment:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        memory: 96Mi
