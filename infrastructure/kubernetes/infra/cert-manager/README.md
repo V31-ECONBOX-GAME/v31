@@ -16,9 +16,8 @@ helmfile --kube-context v31-prod sync --timeout 1200
 ## 3. 更新证书
 
 ```bash
-helmfile --kube-context v31-prod -l name=ca-config sync --take-ownership --sync-args='--server-side=false'
+helmfile --kube-context v31-prod -l name=ca-config sync
 
 # 触发所有命名空间中全部 Certificate 的续签（包括其他签发器管理的证书）
 cmctl renew --context v31-prod --all --all-namespaces
 `````
-``
